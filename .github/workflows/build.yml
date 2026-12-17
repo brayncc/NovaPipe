@@ -11,6 +11,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -33,6 +34,10 @@ jobs:
 
       - name: Extract project
         run: unzip -q novaPiPe-source.zip -d source
+
+      - name: Configure Java and Kotlin
+        run: |
+          sed -i 's/1.8/17/g' source/app/build.gradle.kts
 
       - name: Build APK
         run: gradle -p source assembleDebug
