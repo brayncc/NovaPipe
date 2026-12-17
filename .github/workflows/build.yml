@@ -6,7 +6,7 @@ on:
   push:
     paths:
       - 'novaPiPe-source.zip'
-      - '.github/workflows/android-apk.yml'
+      - '.github/workflows/build.yml'
 
 jobs:
   build:
@@ -27,7 +27,9 @@ jobs:
           gradle-version: '8.9'
 
       - name: Android SDK
-        uses: android-actions/setup-android@v3
+        run: |
+          yes | sdkmanager --licenses || true
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Extract project
         run: unzip -q novaPiPe-source.zip -d source
