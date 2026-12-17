@@ -34,6 +34,10 @@ jobs:
       - name: Extract project
         run: unzip -q novaPiPe-source.zip -d source
 
+      - name: Enable Material 3 experimental API
+        run: |
+          sed -i '1i@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)' source/app/src/main/java/com/novapipe/app/MainActivity.kt
+
       - name: Configure Java 17
         run: |
           sed -i '/compileSdk = 35/a\    compileOptions {\n        sourceCompatibility = JavaVersion.VERSION_17\n        targetCompatibility = JavaVersion.VERSION_17\n    }' source/app/build.gradle.kts
