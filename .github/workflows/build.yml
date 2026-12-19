@@ -34,19 +34,120 @@ jobs:
           fi
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
-      - name: Brand novaPiPe
+      - name: Customize novaPiPe
         run: |
-          sed -i \
-            -e 's/resValue("string", "app_name", "NewPipe Continuous")/resValue("string", "app_name", "novaPiPe")/' \
-            -e 's/resValue("string", "app_name", "NewPipe/resValue("string", "app_name", "novaPiPe/g' \
-            "$PROJECT_DIR/app/build.gradle.kts"
+          python3 - "$PROJECT_DIR" <<'PY'
+          import pathlib, re, sys
 
-          sed -i 's/const val APP_NAME = "NewPipe"/const val APP_NAME = "novaPiPe"/' \
-            "$PROJECT_DIR/shared/build.gradle.kts"
+          root = pathlib.Path(sys.argv[1])
 
-          grep -n 'app_name\|APP_NAME' \
-            "$PROJECT_DIR/app/build.gradle.kts" \
-            "$PROJECT_DIR/shared/build.gradle.kts"
+          def replace_file(path, pattern, replacement, expected=1, flags=0):
+              file = root / path
+              content = file.read_text(encoding="utf-8")
+              updated, count = re.subn(pattern, replacement, content, count=0, flags=flags)
+              if count < expected:
+                  raise SystemExit(f"No se encontró lo esperado en {path}: {count}")
+              file.write_text(updated, encoding="utf-8")
+              print(f"Actualizado: {path} ({count} cambios)")
+
+          # Nombre de la aplicación en todas las variantes
+          replace_file(
+              "app/build.gradle.kts",
+              r'resValue\("string", "app_name", "[^"]*"\)',
+              'resValue("string", "app_name", "novaPiPe")',
+              expected=1
+          )
+
+          # Nombre mostrado dentro de la aplicación
+          replace_file(
+              "shared/build.gradle.kts",
+              r'const val APP_NAME = "NewPipe"',
+              'const val APP_NAME = "novaPiPe"'
+          )
+
+          # Colores premium: negro, gris oscuro y rojo vibrante
+          colors = {
+              "logoBackground": "F20D20",
+              "primaryLight": "D50000",
+              "primaryDark": "FFFF303B",
+              "primaryContainerDark": "FF93000A",
+              "onPrimaryDark": "FFFFFFFF",
+              "onPrimaryContainerDark": "FFFFDAD6",
+              "backgroundDark": "FF090909",
+              "onBackgroundDark": "FFF5F5F5",
+              "surfaceDark": "FF101010",
+              "onSurfaceDark": "FFF5F5F5",
+              "surfaceVariantDark": "FF292929",
+              "onSurfaceVariantDark": "FFD0D0D0",
+              "outlineDark": "FF777777",
+              "outlineVariantDark": "FF444444",
+              "inverseSurfaceDark": "FFF5F5F5",
+              "inverseOnSurfaceDark": "FF1A1A1A",
+              "inversePrimaryDark": "FFB00020",
+              "surfaceDimDark": "FF090909",
+              "surfaceBrightDark": "FF303030",
+              "surfaceContainerLowestDark": "FF050505",
+              "surfaceContainerLowDark": "FF0D0D0D",
+              "surfaceContainerDark": "FF141414",
+              "surfaceContainerHighDark": "FF1C1C1C",
+              "surfaceContainerHighestDark": "FF242424"
+          }
+
+          color_file = root / "shared/src/commonMain/kotlin/net/newpipe/app/theme/Color.kt"
+          content = color_file.read_text(encoding="utf-8")
+
+          for name, value in colors.items():
+              pattern = rf'(val {name} = Color\(0x)[0-9A-Fa-f]+(\))'
+              content, count = re.subn(pattern, rf'\g<1>{value}\2', content, count=1)
+              if count != 1:
+                  raise SystemExit(f"No se pudo actualizar el color {name}")
+
+          color_file.write_text(content, encoding="utf-8")
+          print("Paleta premium aplicada")
+
+          # Retirar la tarjeta de donaciones de la pantalla Acerca de
+          about = root / "shared/src/commonMain/kotlin/net/newpipe/app/screen/about/AboutPage.kt"
+          content = about.read_text(encoding="utf-8")
+
+          content, count = re.subn(
+              r'\n    Link\(\s*title = stringResource\(Res\.string\.donation_title\),.*?\n    \),',
+              '',
+              content,
+              count=1,
+              flags=re.S
+          )
+          if count != 1:
+              raise SystemExit("No se encontró la sección de donaciones")
+
+          content = content.replace(
+              "import newpipe.shared.generated.resources.donation_encouragement\n", ""
+          )
+          content = content.replace(
+              "import newpipe.shared.generated.resources.donation_title\n", ""
+          )
+          content = content.replace(
+              "import newpipe.shared.generated.resources.give_back\n", ""
+          )
+
+          about.write_text(content, encoding="utf-8")
+          print("Sección de donaciones retirada")
+
+          # Ajustar textos visibles en los recursos de idioma
+          string_files = list(
+              (root / "shared/src/commonMain/composeResources").glob("**/strings.xml")
+          )
+
+          for file in string_files:
+              content = file.read_text(encoding="utf-8")
+              content = re.sub(
+                  r'(<string name="title_activity_about">).*?(</string>)',
+                  r'\1Acerca de novaPiPe\2',
+                  content
+              )
+              file.write_text(content, encoding="utf-8")
+
+          print("Personalización terminada")
+          PY
 
       - name: Build APK
         run: |
