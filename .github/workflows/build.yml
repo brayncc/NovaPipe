@@ -120,7 +120,6 @@ jobs:
               flags=re.S
           )
 
-          # Limpiar imports aunque la tarjeta ya no exista
           for imp in (
               "import newpipe.shared.generated.resources.donation_encouragement\n",
               "import newpipe.shared.generated.resources.donation_title\n",
@@ -131,11 +130,41 @@ jobs:
           about.write_text(content, encoding="utf-8")
 
           if count:
-              print("Donaciones retiradas correctamente")
+              print("Donaciones retiradas")
           else:
               print("Donaciones ya retiradas; continuando")
 
-          # Textos de presentación
+          # Eliminar botones externos de Acerca de
+          link_item = root / "shared/src/commonMain/kotlin/net/newpipe/app/composable/about/LinkListItem.kt"
+          content = link_item.read_text(encoding="utf-8")
+
+          content = content.replace(
+              "import androidx.compose.material3.TextButton\n", ""
+          )
+
+          button_pattern = (
+              r'\n        TextButton\(\n.*?'
+              r'\n        \}'
+          )
+
+          content, button_count = re.subn(
+              button_pattern,
+              '',
+              content,
+              count=1,
+              flags=re.S
+          )
+
+          if button_count == 1:
+              print("Botones externos eliminados")
+          elif "TextButton(" not in content:
+              print("Botones externos ya eliminados")
+          else:
+              raise SystemExit("No se pudieron eliminar los botones externos")
+
+          link_item.write_text(content, encoding="utf-8")
+
+          # Personalizar textos de presentación
           resource_dir = root / "shared/src/commonMain/composeResources"
           string_files = list(resource_dir.glob("**/strings.xml"))
 
